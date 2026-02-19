@@ -1,4 +1,4 @@
-import { VideoThumbnail, YtDlp } from 'ytdlp-nodejs';
+import { YtDlp } from 'ytdlp-nodejs';
 import { Readable } from 'stream';
 import { createWriteStream } from 'fs';
 import { path } from '@ffmpeg-installer/ffmpeg';
