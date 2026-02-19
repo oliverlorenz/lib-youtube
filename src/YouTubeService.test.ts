@@ -23,10 +23,18 @@ describe('YouTubeService', () => {
     service = new YouTubeService(mockYtDlp as any);
   });
 
-  describe('getThumbnails', () => {
-    it('should get thumbnails', () => {
-      service.getThumbnails('url');
+  describe('getThumbnailsData', () => {
+    it('getThumbnailsData should get thumbnails', async () => {
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([
+        { url: 'thumb1', width: 100, height: 100 },
+        { url: 'thumb2', width: 200, height: 200 },
+      ]);
+      const result = await service.getThumbnailsData('url');
       expect(mockYtDlp.getThumbnailsAsync).toHaveBeenCalledWith('url');
+      expect(result).toEqual([
+        { url: 'thumb1', width: 100, height: 100 },
+        { url: 'thumb2', width: 200, height: 200 },
+      ]);
     });
   });
 
@@ -105,6 +113,122 @@ describe('YouTubeService', () => {
       expect(() => service.getVideoIdFromUrlOrFail('https://www.example.com/')).toThrow(
         'Invalid YouTube URL',
       );
+    });
+  });
+
+  describe('getThumbnailsDataOrFail', () => {
+    it('getThumbnailsDataOrFail should return thumbnails if present', async () => {
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([
+        { url: 'thumb1', width: 100, height: 100 },
+      ]);
+      await expect(service.getThumbnailsDataOrFail('url')).resolves.toEqual([
+        { url: 'thumb1', width: 100, height: 100 },
+      ]);
+    });
+    it('getThumbnailsDataOrFail should throw if no thumbnails', async () => {
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([]);
+      await expect(service.getThumbnailsDataOrFail('url')).rejects.toThrow('No thumbnails found');
+    });
+  });
+
+  describe('getLargestThumbnailData', () => {
+    it('getLargestThumbnailData should return largest thumbnail', async () => {
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([
+        { url: 'a', width: 100, height: 100 },
+        { url: 'b', width: 200, height: 200 },
+      ]);
+      await expect(service.getLargestThumbnailData('url')).resolves.toEqual({
+        url: 'b',
+        width: 200,
+        height: 200,
+      });
+    });
+    it('getLargestThumbnailData should return null if no thumbnails', async () => {
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([]);
+      await expect(service.getLargestThumbnailData('url')).resolves.toBeNull();
+    });
+    it('getLargestThumbnailData should cover all reduce branches', async () => {
+      // largestArea == currentArea
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([
+        { url: 'a', width: 100, height: 100 },
+        { url: 'b', width: 100, height: 100 },
+      ]);
+      await expect(service.getLargestThumbnailData('url')).resolves.toEqual({
+        url: 'a',
+        width: 100,
+        height: 100,
+      });
+      // largestArea > currentArea
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([
+        { url: 'a', width: 200, height: 200 },
+        { url: 'b', width: 100, height: 100 },
+      ]);
+      await expect(service.getLargestThumbnailData('url')).resolves.toEqual({
+        url: 'a',
+        width: 200,
+        height: 200,
+      });
+      // largestArea < currentArea
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([
+        { url: 'a', width: 100, height: 100 },
+        { url: 'b', width: 200, height: 200 },
+      ]);
+      await expect(service.getLargestThumbnailData('url')).resolves.toEqual({
+        url: 'b',
+        width: 200,
+        height: 200,
+      });
+      // falsy width/height
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([
+        { url: 'a', width: undefined, height: undefined },
+        { url: 'b', width: 0, height: 0 },
+      ]);
+      await expect(service.getLargestThumbnailData('url')).resolves.toEqual({
+        url: 'a',
+        width: undefined,
+        height: undefined,
+      });
+    });
+  });
+
+  describe('getLargestThumbnailOrFail', () => {
+    it('getLargestThumbnailOrFail should return largest thumbnail', async () => {
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([
+        { url: 'a', width: 100, height: 100 },
+        { url: 'b', width: 200, height: 200 },
+      ]);
+      await expect(service.getLargestThumbnailOrFail('url')).resolves.toEqual({
+        url: 'b',
+        width: 200,
+        height: 200,
+      });
+    });
+    it('getLargestThumbnailOrFail should throw if no thumbnails', async () => {
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([]);
+      await expect(service.getLargestThumbnailOrFail('url')).rejects.toThrow('No thumbnails found');
+    });
+  });
+
+  describe('getLargestThumbnailBuffer', () => {
+    it('getLargestThumbnailBuffer should return buffer for largest thumbnail', async () => {
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([{ url: 'b', width: 200, height: 200 }]);
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue({ ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3]) });
+      const buf = await service.getLargestThumbnailBuffer('url');
+      expect(buf).toBeInstanceOf(Buffer);
+      expect(buf).toEqual(Buffer.from([1, 2, 3]));
+    });
+    it('getLargestThumbnailBuffer should throw if fetch fails', async () => {
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([{ url: 'b', width: 200, height: 200 }]);
+      global.fetch = jest.fn().mockResolvedValue({ ok: false });
+      await expect(service.getLargestThumbnailBuffer('url')).rejects.toThrow(
+        'Failed to fetch thumbnail',
+      );
+    });
+    it('getLargestThumbnailBuffer should throw if no thumbnails', async () => {
+      mockYtDlp.getThumbnailsAsync.mockResolvedValueOnce([]);
+      await expect(service.getLargestThumbnailBuffer('url')).rejects.toThrow('No thumbnails found');
     });
   });
 });

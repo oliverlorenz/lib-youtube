@@ -16,3 +16,9 @@ export type VideoQuality =
 export type VideoType = 'mkv' | 'mp4' | 'ogg' | 'webm' | 'flv';
 
 export type AudioFormat = 'aac' | 'flac' | 'mp3' | 'm4a' | 'opus' | 'vorbis' | 'wav' | 'alac';
+
+export type ThumbnailData = {
+  url: string;
+  width: number;
+  height: number;
+};
