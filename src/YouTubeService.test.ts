@@ -18,7 +18,7 @@ const mockYtDlp = {
 describe('YouTubeService', () => {
   let service: YouTubeService;
 
-  beforeEach(() => {
+  beforeEach(function (): void {
     (YtDlp as jest.Mock).mockImplementation(() => mockYtDlp);
     service = new YouTubeService(mockYtDlp as any);
   });
@@ -51,14 +51,25 @@ describe('YouTubeService', () => {
       const id = service.getVideoIdFromUrl('https://www.example.com/');
       expect(id).toBeNull();
     });
+    afterAll(function (): void {
+      void Promise.resolve();
+    });
   });
 
   describe('writeVideoToFile', () => {
     it('should write video to file', async () => {
       const outputPath = path.join(os.tmpdir(), 'test.mp4');
-      const writeStream: any = { pipe: jest.fn().mockReturnThis(), on: jest.fn((event, cb) => { if(event==='finish') cb(); return writeStream; }) };
+      const writeStream: any = {
+        pipe: jest.fn().mockReturnThis(),
+        on: jest.fn((event, cb) => {
+          if (event === 'finish') cb();
+          return writeStream;
+        }),
+      };
       jest.spyOn(service, 'streamVideo').mockReturnValueOnce(writeStream as any);
-      await expect(service.writeVideoToFile('url', '720p', 'mp4', outputPath)).resolves.toBeUndefined();
+      await expect(
+        service.writeVideoToFile('url', '720p', 'mp4', outputPath),
+      ).resolves.toBeUndefined();
     });
   });
 
@@ -73,7 +84,13 @@ describe('YouTubeService', () => {
   describe('writeAudioToFile', () => {
     it('should write audio to file', async () => {
       const outputPath = path.join(os.tmpdir(), 'test.mp3');
-      const writeStream: any = { pipe: jest.fn().mockReturnThis(), on: jest.fn((event, cb) => { if(event==='finish') cb(); return writeStream; }) };
+      const writeStream: any = {
+        pipe: jest.fn().mockReturnThis(),
+        on: jest.fn((event, cb) => {
+          if (event === 'finish') cb();
+          return writeStream;
+        }),
+      };
       jest.spyOn(service, 'streamAudio').mockReturnValueOnce(writeStream as any);
       await expect(service.writeAudioToFile('url', 'mp3', outputPath)).resolves.toBeUndefined();
     });
@@ -85,7 +102,9 @@ describe('YouTubeService', () => {
       expect(id).toBe('abc123');
     });
     it('should throw error from getVideoIdFromUrlOrFail for invalid url', () => {
-      expect(() => service.getVideoIdFromUrlOrFail('https://www.example.com/')).toThrow('Invalid YouTube URL');
+      expect(() => service.getVideoIdFromUrlOrFail('https://www.example.com/')).toThrow(
+        'Invalid YouTube URL',
+      );
     });
   });
 });

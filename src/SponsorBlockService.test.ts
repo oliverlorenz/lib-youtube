@@ -1,13 +1,15 @@
 import { SponsorBlockService } from './SponsorBlockService';
-import { SponsorBlock as SponsorBlockApi, ResponseError } from 'sponsorblock-api';
-
+import { SponsorBlock } from 'sponsorblock-api';
 
 jest.mock('sponsorblock-api', () => {
   return {
     SponsorBlock: jest.fn(),
     ResponseError: class extends Error {
       public status = 400;
-      constructor(message: string) { super(message); this.name = 'ResponseError'; }
+      constructor(message: string) {
+        super(message);
+        this.name = 'ResponseError';
+      }
     },
   };
 });
@@ -19,16 +21,13 @@ describe('SponsorBlockService', () => {
 
   beforeEach(() => {
     mockGetSegments = jest.fn();
-    (SponsorBlockApi as any).mockImplementation(() => ({ getSegments: mockGetSegments }));
+    (SponsorBlock as any).mockImplementation(() => ({ getSegments: mockGetSegments }));
     service = new SponsorBlockService(userID);
   });
 
   describe('getSponsorSegments', () => {
     it('should return mapped sponsor segments', async () => {
-      mockGetSegments.mockResolvedValue([
-        { segment: ['1', '2'] },
-        { segment: ['3.5', '4.5'] },
-      ]);
+      mockGetSegments.mockResolvedValue([{ segment: ['1', '2'] }, { segment: ['3.5', '4.5'] }]);
       const result = await service.getSponsorSegments('abc', ['sponsor']);
       expect(result).toEqual([
         { startMs: 1000, endMs: 2000 },
@@ -40,7 +39,9 @@ describe('SponsorBlockService', () => {
     it('should throw with ResponseError', async () => {
       // @ts-ignore
       mockGetSegments.mockRejectedValue(new (require('sponsorblock-api').ResponseError)('fail'));
-      await expect(service.getSponsorSegments('abc')).rejects.toThrow('SponsorBlock API Error (400): fail');
+      await expect(service.getSponsorSegments('abc')).rejects.toThrow(
+        'SponsorBlock API Error (400): fail',
+      );
     });
 
     it('should throw with unknown error', async () => {
