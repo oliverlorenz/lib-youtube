@@ -1,3 +1,3 @@
-export * from './SponsorBlockService';
-export * from './YouTubeService';
-export type * from './FormatTypes';
+export * from './sponsorblock.service';
+export * from './youtube.service';
+export type * from './common.types';

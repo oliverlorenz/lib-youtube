@@ -1,4 +1,4 @@
-import { SponsorBlockService } from './SponsorBlockService';
+import { SponsorBlockService } from './sponsorblock.service';
 import { SponsorBlock } from 'sponsorblock-api';
 
 jest.mock('sponsorblock-api', () => {
@@ -80,6 +80,14 @@ describe('SponsorBlockService', () => {
         { startMs: 0, endMs: 1000 },
         { startMs: 4000, endMs: 5000 },
       ]);
+    });
+
+    it('should not add trailing segment if sponsors cover full video', async () => {
+      jest
+        .spyOn(service, 'getSponsorSegments')
+        .mockResolvedValueOnce([{ startMs: 0, endMs: 5000 }]);
+      const result = await service.getNonSponsorSegments('abc', 5000);
+      expect(result).toEqual([]);
     });
   });
 });
