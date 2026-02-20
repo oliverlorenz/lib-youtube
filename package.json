@@ -6,8 +6,8 @@
   "scripts": {
     "build": "npm run clean && tsc",
     "check:all": "npm run git-hook:pre-push && npm run git-hook:pre-commit",
-    "clean": "del-cli ./dist && del-cli ./docs",
-    "docs:generate": "npx api-documenter markdown --input-folder ./temp --output-folder ./docs/api",
+    "clean": "del-cli",
+    "docs:generate": "del-cli ./docs && npx api-documenter markdown --input-folder ./temp --output-folder ./docs/api",
     "git-hook:pre-commit": "npm test",
     "git-hook:pre-push": "npm run lint:eslint && npm run lint:prettier && npm test",
     "lint:eslint": "eslint ./src --ext .ts",
@@ -17,7 +17,7 @@
     "postinstall": "npx husky init",
     "prepare": "husky",
     "test:docs": "api-extractor run --local",
-    "test": "npm run build && npm run test:coverage && npm run lint && npm run test:docs",
+    "test": "npm run build && npm run test:coverage && npm run test:docs",
     "test:watch": "jest --coverage --coverage-reporters html --watch-all",
     "test:coverage": "jest --coverage"
   },
