@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import js from "@eslint/js";
 import { FlatCompat } from "@eslint/eslintrc";
+import checkFileEslint from 'eslint-plugin-check-file';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,12 +17,13 @@ const compat = new FlatCompat({
 
 export default [
   {
-    ignores: ['**/proto-types/**/*.ts', '**/*.test.ts'],
+    ignores: ['**/proto-types/**/*.ts', '**/*.test.ts', '**/test.ts'],
   },
   ...compat.extends('prettier'),
   {
     plugins: {
       '@typescript-eslint': typescriptEslint,
+      'check-file': checkFileEslint,
     },
 
     languageOptions: {
@@ -66,11 +68,37 @@ export default [
           varsIgnorePattern: '^_',
         },
       ],
+      'check-file/filename-naming-convention': [
+        'error',
+        {
+          'src/**/*.ts': 'KEBAB_CASE',
+        },
+        {
+          ignoreMiddleExtensions: true, // Erlaubt .test.ts oder .spec.ts
+        },
+      ],
+      '@typescript-eslint/naming-convention': [
+        'error',
+        {
+          // Wir wählen gezielt Klassen aus
+          selector: 'class',
+          format: ['PascalCase'],
+        },
+        {
+          // Oft sinnvoll: Auch Interfaces und Enums in PascalCase
+          selector: ['interface', 'typeAlias', 'enum'],
+          format: ['PascalCase'],
+        },
+        {
+          // Variablen bleiben meistens camelCase
+          selector: 'variable',
+          format: ['camelCase', 'UPPER_CASE'],
+        },
+      ],
     },
   },
   {
-    files: ['**/*.spec.ts'],
-
+    files: ['**/*.test.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
     },

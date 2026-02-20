@@ -1,5 +1,9 @@
 import { SponsorBlock as SponsorBlockApi, Category, ResponseError } from 'sponsorblock-api';
 
+/**
+ * @public
+ * Provides SponsorBlock integration for YouTube videos.
+ */
 export class SponsorBlockService {
   private sponsorBlock: SponsorBlockApi;
 
@@ -8,9 +12,10 @@ export class SponsorBlockService {
   }
 
   /**
-   * Ruft die Segmente für ein Video ab.
-   * @param videoID Die YouTube Video-ID
-   * @param categories Optional: Kategorien, z.B. ['sponsor', 'intro']
+   * Get sponsor segments for a YouTube video.
+   * @param videoID - The YouTube video ID.
+   * @param categories - Optional SponsorBlock categories (e.g., ['sponsor', 'intro']).
+   * @returns An array of sponsor segments with start and end times in milliseconds.
    */
   public async getSponsorSegments(
     videoID: string,
@@ -31,10 +36,11 @@ export class SponsorBlockService {
   }
 
   /**
-   * Gibt die Nicht-Sponsor-Segmente für ein Video zurück.
-   * @param videoID Die YouTube Video-ID
-   * @param videoDurationMs Gesamtdauer des Videos in Millisekunden
-   * @param categories Optional: Kategorien, z.B. ['sponsor', 'intro']
+   * Get non-sponsor segments for a YouTube video.
+   * @param videoID - The YouTube video ID.
+   * @param videoDurationMs - Total duration of the video in milliseconds.
+   * @param categories - Optional SponsorBlock categories (e.g., ['sponsor', 'intro']).
+   * @returns An array of non-sponsor segments with start and end times in milliseconds.
    */
   public async getNonSponsorSegments(
     videoID: string,
