@@ -1,4 +1,4 @@
-import { SponsorBlockService } from './sponsorblock-service';
+import { SponsorBlockService } from './sponsorblock.service';
 import { SponsorBlock } from 'sponsorblock-api';
 
 jest.mock('sponsorblock-api', () => {
