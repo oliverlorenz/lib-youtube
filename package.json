@@ -6,7 +6,7 @@
   "scripts": {
     "build": "npm run clean && tsc",
     "check:all": "npm run git-hook:pre-push && npm run git-hook:pre-commit",
-    "clean": "del-cli",
+    "clean": "del-cli ./dist",
     "docs:generate": "del-cli ./docs && npx api-documenter markdown --input-folder ./temp --output-folder ./docs/api",
     "git-hook:pre-commit": "npm test",
     "git-hook:pre-push": "npm run lint:eslint && npm run lint:prettier && npm test",
