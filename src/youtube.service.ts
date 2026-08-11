@@ -18,10 +18,14 @@ export class YouTubeService {
   /**
    * Get all thumbnail images for a YouTube video URL.
    * @param url - The YouTube video URL.
+   * @param cookies - Optional path to a Netscape-format cookies file, needed when YouTube
+   *   responds with a bot-check challenge (common for requests from datacenter IPs).
    * @returns An array of thumbnail data objects.
    */
-  public async getThumbnailsData(url: string): Promise<ThumbnailData[]> {
-    const result = await this.ytdlp.getThumbnailsAsync(url);
+  public async getThumbnailsData(url: string, cookies?: string): Promise<ThumbnailData[]> {
+    const result = cookies
+      ? (await this.ytdlp.getInfoAsync<'video'>(url, { cookies })).thumbnails
+      : await this.ytdlp.getThumbnailsAsync(url);
     return result.map((t: any) => ({
       url: t.url,
       width: t.width,
@@ -32,10 +36,11 @@ export class YouTubeService {
   /**
    * Get all thumbnails or throw if none found.
    * @param url - The YouTube video URL.
+   * @param cookies - Optional path to a Netscape-format cookies file.
    * @returns An array of thumbnail data objects.
    */
-  public getThumbnailsDataOrFail(url: string): Promise<ThumbnailData[]> {
-    return this.getThumbnailsData(url).then((thumbnails) => {
+  public getThumbnailsDataOrFail(url: string, cookies?: string): Promise<ThumbnailData[]> {
+    return this.getThumbnailsData(url, cookies).then((thumbnails) => {
       if (!thumbnails || thumbnails.length === 0) {
         throw new Error('No thumbnails found');
       }
@@ -46,10 +51,11 @@ export class YouTubeService {
   /**
    * Get the largest thumbnail for a YouTube video URL, or null if none found.
    * @param url - The YouTube video URL.
+   * @param cookies - Optional path to a Netscape-format cookies file.
    * @returns The largest thumbnail data object or null.
    */
-  public getLargestThumbnailData(url: string): Promise<ThumbnailData | null> {
-    return this.getThumbnailsData(url).then((thumbnails) => {
+  public getLargestThumbnailData(url: string, cookies?: string): Promise<ThumbnailData | null> {
+    return this.getThumbnailsData(url, cookies).then((thumbnails) => {
       if (thumbnails.length === 0) {
         return null;
       }
@@ -64,10 +70,11 @@ export class YouTubeService {
   /**
    * Get the largest thumbnail or throw if none found.
    * @param url - The YouTube video URL.
+   * @param cookies - Optional path to a Netscape-format cookies file.
    * @returns The largest thumbnail data object.
    */
-  public getLargestThumbnailOrFail(url: string): Promise<ThumbnailData> {
-    return this.getLargestThumbnailData(url).then((thumbnail) => {
+  public getLargestThumbnailOrFail(url: string, cookies?: string): Promise<ThumbnailData> {
+    return this.getLargestThumbnailData(url, cookies).then((thumbnail) => {
       if (!thumbnail) {
         throw new Error('No thumbnails found');
       }
@@ -78,10 +85,11 @@ export class YouTubeService {
   /**
    * Download the largest thumbnail as a Buffer.
    * @param url - The YouTube video URL.
+   * @param cookies - Optional path to a Netscape-format cookies file.
    * @returns The thumbnail image as a Buffer.
    */
-  public async getLargestThumbnailBuffer(url: string): Promise<Buffer> {
-    const thumbnail = await this.getLargestThumbnailOrFail(url);
+  public async getLargestThumbnailBuffer(url: string, cookies?: string): Promise<Buffer> {
+    const thumbnail = await this.getLargestThumbnailOrFail(url, cookies);
     const response = await fetch(thumbnail.url);
     if (!response.ok) {
       throw new Error('Failed to fetch thumbnail');
@@ -94,18 +102,22 @@ export class YouTubeService {
    * @param url - The YouTube video URL.
    * @param quality - Desired video quality.
    * @param type - Desired video type/format.
+   * @param cookies - Optional path to a Netscape-format cookies file, needed when YouTube
+   *   responds with a bot-check challenge (common for requests from datacenter IPs).
    * @returns A Readable stream of the video.
    */
   public streamVideo(
     url: string,
     quality: VideoQuality = 'best',
     type: VideoType = 'mp4',
+    cookies?: string,
   ): Readable {
-    return this.ytdlp
+    const builder = this.ytdlp
       .stream(url)
       .format({ filter: 'mergevideo', quality, type })
-      .setFfmpegPath(path)
-      .getStream();
+      .setFfmpegPath(path);
+    if (cookies) builder.cookies(cookies);
+    return builder.getStream();
   }
 
   /**
@@ -138,6 +150,7 @@ export class YouTubeService {
    * @param quality - Desired video quality.
    * @param type - Desired video type/format.
    * @param outputPath - Output file path.
+   * @param cookies - Optional path to a Netscape-format cookies file.
    * @returns A promise that resolves when the file is written.
    */
   public async writeVideoToFile(
@@ -145,9 +158,10 @@ export class YouTubeService {
     quality: VideoQuality,
     type: VideoType,
     outputPath: string,
+    cookies?: string,
   ): Promise<void> {
     return new Promise<void>((resolve, reject) => {
-      this.streamVideo(url, quality, type)
+      this.streamVideo(url, quality, type, cookies)
         .pipe(createWriteStream(outputPath))
         .on('finish', resolve)
         .on('error', reject);
@@ -158,14 +172,17 @@ export class YouTubeService {
    * Stream audio from a YouTube video as a Readable stream.
    * @param url - The YouTube video URL.
    * @param format - Desired audio format.
+   * @param cookies - Optional path to a Netscape-format cookies file, needed when YouTube
+   *   responds with a bot-check challenge (common for requests from datacenter IPs).
    * @returns A Readable stream of the audio.
    */
-  public streamAudio(url: string, format: AudioFormat): Readable {
-    return this.ytdlp
+  public streamAudio(url: string, format: AudioFormat, cookies?: string): Readable {
+    const builder = this.ytdlp
       .stream(url)
       .format({ filter: 'audioonly', type: format })
-      .setFfmpegPath(path)
-      .getStream();
+      .setFfmpegPath(path);
+    if (cookies) builder.cookies(cookies);
+    return builder.getStream();
   }
 
   /**
@@ -173,15 +190,17 @@ export class YouTubeService {
    * @param url - The YouTube video URL.
    * @param format - Desired audio format.
    * @param outputPath - Output file path.
+   * @param cookies - Optional path to a Netscape-format cookies file.
    * @returns A promise that resolves when the file is written.
    */
   public async writeAudioToFile(
     url: string,
     format: AudioFormat,
     outputPath: string,
+    cookies?: string,
   ): Promise<void> {
     return new Promise<void>((resolve, reject) => {
-      this.streamAudio(url, format)
+      this.streamAudio(url, format, cookies)
         .pipe(createWriteStream(outputPath))
         .on('finish', resolve)
         .on('error', reject);
