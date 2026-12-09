@@ -93,9 +93,9 @@ describe('YouTubeService', () => {
   });
 
   describe('getLargestThumbnailData', () => {
-    it('returns null when there are no thumbnails', async () => {
+    it('returns undefined when there are no thumbnails', async () => {
       mockGetThumbnailsAsync.mockResolvedValue([]);
-      await expect(service.getLargestThumbnailData(url)).resolves.toBeNull();
+      await expect(service.getLargestThumbnailData(url)).resolves.toBeUndefined();
     });
 
     it('returns the thumbnail with the largest area, forwarding cookies', async () => {
@@ -116,15 +116,17 @@ describe('YouTubeService', () => {
     });
   });
 
-  describe('getLargestThumbnailOrFail', () => {
+  describe('getLargestThumbnailDataOrFail', () => {
     it('throws when there is no largest thumbnail', async () => {
       mockGetThumbnailsAsync.mockResolvedValue([]);
-      await expect(service.getLargestThumbnailOrFail(url)).rejects.toThrow('No thumbnails found');
+      await expect(service.getLargestThumbnailDataOrFail(url)).rejects.toThrow(
+        'No thumbnails found',
+      );
     });
 
     it('returns the largest thumbnail when present', async () => {
       mockGetThumbnailsAsync.mockResolvedValue(rawThumbnails);
-      await expect(service.getLargestThumbnailOrFail(url)).resolves.toEqual(rawThumbnails[1]);
+      await expect(service.getLargestThumbnailDataOrFail(url)).resolves.toEqual(rawThumbnails[1]);
     });
   });
 
@@ -132,15 +134,18 @@ describe('YouTubeService', () => {
     let fetchSpy: MockInstance;
 
     afterEach(() => {
-      fetchSpy.mockRestore();
+      fetchSpy?.mockRestore();
     });
 
-    it('throws when the thumbnail fetch fails', async () => {
+    it('returns undefined when there are no thumbnails', async () => {
+      mockGetThumbnailsAsync.mockResolvedValue([]);
+      await expect(service.getLargestThumbnailBuffer(url)).resolves.toBeUndefined();
+    });
+
+    it('returns undefined when the thumbnail fetch fails', async () => {
       mockGetThumbnailsAsync.mockResolvedValue(rawThumbnails);
       fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({ ok: false } as Response);
-      await expect(service.getLargestThumbnailBuffer(url)).rejects.toThrow(
-        'Failed to fetch thumbnail',
-      );
+      await expect(service.getLargestThumbnailBuffer(url)).resolves.toBeUndefined();
     });
 
     it('returns the thumbnail bytes, forwarding cookies', async () => {
@@ -152,6 +157,33 @@ describe('YouTubeService', () => {
       const result = await service.getLargestThumbnailBuffer(url, '/tmp/cookies.txt');
       expect(result).toEqual(Buffer.from('fake-image'));
       expect(fetchSpy).toHaveBeenCalledWith(rawThumbnails[1].url);
+    });
+  });
+
+  describe('getLargestThumbnailBufferOrFail', () => {
+    let fetchSpy: MockInstance;
+
+    afterEach(() => {
+      fetchSpy?.mockRestore();
+    });
+
+    it('throws when the thumbnail fetch fails', async () => {
+      mockGetThumbnailsAsync.mockResolvedValue(rawThumbnails);
+      fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({ ok: false } as Response);
+      await expect(service.getLargestThumbnailBufferOrFail(url)).rejects.toThrow(
+        'Failed to get thumbnail',
+      );
+    });
+
+    it('returns the thumbnail bytes', async () => {
+      mockGetThumbnailsAsync.mockResolvedValue(rawThumbnails);
+      fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
+        ok: true,
+        arrayBuffer: async () => new TextEncoder().encode('fake-image').buffer,
+      } as Response);
+      await expect(service.getLargestThumbnailBufferOrFail(url)).resolves.toEqual(
+        Buffer.from('fake-image'),
+      );
     });
   });
 
@@ -229,8 +261,8 @@ describe('YouTubeService', () => {
       'https://youtu.be/',
       'not a url at all %%%',
       '',
-    ])('returns null for %s', (input) => {
-      expect(service.getVideoIdFromUrl(input)).toBeNull();
+    ])('returns undefined for %s', (input) => {
+      expect(service.getVideoIdFromUrl(input)).toBeUndefined();
     });
   });
 
