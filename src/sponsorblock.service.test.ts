@@ -27,7 +27,10 @@ describe('SponsorBlockService', () => {
 
   describe('getSponsorSegments', () => {
     it('should return mapped sponsor segments', async () => {
-      mockGetSegments.mockResolvedValue([{ segment: ['1', '2'] }, { segment: ['3.5', '4.5'] }]);
+      mockGetSegments.mockResolvedValue([
+        { startTime: 1, endTime: 2 },
+        { startTime: 3.5, endTime: 4.5 },
+      ]);
       const result = await service.getSponsorSegments('abc', ['sponsor']);
       expect(result).toEqual([
         { startMs: 1000, endMs: 2000 },

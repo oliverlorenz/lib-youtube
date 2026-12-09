@@ -23,9 +23,9 @@ export class SponsorBlockService {
   ): Promise<{ startMs: number; endMs: number }[]> {
     try {
       const segments = await this.sponsorBlock.getSegments(videoID, categories);
-      return segments.map((s: any) => ({
-        startMs: parseFloat(s.segment[0]) * 1000,
-        endMs: parseFloat(s.segment[1]) * 1000,
+      return segments.map((s) => ({
+        startMs: s.startTime * 1000,
+        endMs: s.endTime * 1000,
       }));
     } catch (e) {
       if (e instanceof ResponseError) {
