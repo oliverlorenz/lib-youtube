@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
-import { SponsorBlockService } from './sponsorblock.service';
+import { SponsorBlockService } from './sponsorblock.service.js';
 import { ResponseError, SponsorBlock } from 'sponsorblock-api';
 
 vi.mock('sponsorblock-api', () => {
