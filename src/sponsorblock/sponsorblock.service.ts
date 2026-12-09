@@ -24,8 +24,6 @@ function isResponseError(error: unknown): error is Error & { status: number } {
  * Provides SponsorBlock integration for YouTube videos.
  */
 export class SponsorBlockService {
-  constructor(private readonly sponsorBlock: SponsorBlockClient) {}
-
   /**
    * Create a service backed by a new SponsorBlock API client.
    * @param userId - The SponsorBlock user ID.
@@ -34,6 +32,8 @@ export class SponsorBlockService {
   public static createInstance(userId: string): SponsorBlockService {
     return new SponsorBlockService(new SponsorBlock(userId));
   }
+
+  constructor(private readonly sponsorBlock: SponsorBlockClient) {}
 
   /**
    * Get sponsor segments for a YouTube video.

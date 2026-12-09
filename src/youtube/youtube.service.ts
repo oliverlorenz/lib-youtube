@@ -1,17 +1,24 @@
 import type { YtDlp } from 'ytdlp-nodejs';
-import { Readable } from 'stream';
+import { type Readable } from 'stream';
 import { createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
 import ffmpegInstaller from '@ffmpeg-installer/ffmpeg';
-import { VideoQuality, VideoType, AudioFormat, ThumbnailData } from './youtube.types.js';
+import {
+  type VideoQuality,
+  type VideoType,
+  type AudioFormat,
+  type ThumbnailData,
+} from './youtube.types.js';
+
+function hasCookies(cookies: string | undefined): cookies is string {
+  return cookies !== undefined && cookies !== '';
+}
 
 /**
  * @public
  * Provides YouTube video and audio download and metadata utilities.
  */
 export class YouTubeService {
-  constructor(private readonly ytdlp: YtDlp) {}
-
   /**
    * Create a service using the given yt-dlp instance.
    * @param ytdlp - The `YtDlp` instance of the consumer's `ytdlp-nodejs` installation.
@@ -21,6 +28,8 @@ export class YouTubeService {
     return new YouTubeService(ytdlp);
   }
 
+  constructor(private readonly ytdlp: YtDlp) {}
+
   /**
    * Get all thumbnail images for a YouTube video URL.
    * @param url - The YouTube video URL.
@@ -29,7 +38,7 @@ export class YouTubeService {
    * @returns An array of thumbnail data objects.
    */
   public async getThumbnailsData(url: string, cookies?: string): Promise<ThumbnailData[]> {
-    const result = cookies
+    const result = hasCookies(cookies)
       ? (await this.ytdlp.getInfoAsync<'video'>(url, { cookies })).thumbnails
       : await this.ytdlp.getThumbnailsAsync(url);
     return result.map((t) => ({
@@ -145,7 +154,7 @@ export class YouTubeService {
       .stream(url)
       .format({ filter: 'mergevideo', quality, type })
       .setFfmpegPath(ffmpegInstaller.path);
-    if (cookies) builder.cookies(cookies);
+    if (hasCookies(cookies)) builder.cookies(cookies);
     return builder.getStream();
   }
 
@@ -222,7 +231,7 @@ export class YouTubeService {
       .stream(url)
       .format({ filter: 'audioonly', type: format })
       .setFfmpegPath(ffmpegInstaller.path);
-    if (cookies) builder.cookies(cookies);
+    if (hasCookies(cookies)) builder.cookies(cookies);
     return builder.getStream();
   }
 

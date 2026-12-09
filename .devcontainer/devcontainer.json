@@ -1,6 +1,6 @@
 {
   "name": "lib-youtube",
-  "image": "mcr.microsoft.com/vscode/devcontainers/typescript-node:22",
+  "image": "mcr.microsoft.com/vscode/devcontainers/typescript-node:26",
   "postCreateCommand": "bash -i -c 'nvm install' && npm install",
   "containerEnv": {
     "DEVCONTAINER": "true",
@@ -12,11 +12,10 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        "firsttris.vscode-jest-runner",
+        "vitest.explorer",
         "esbenp.prettier-vscode",
         "ms-vscode.vscode-typescript-tslint-plugin",
         "ms-vsliveshare.vsliveshare",
-        "rtbenfield.vscode-jest-test-adapter",
         "dbaeumer.vscode-eslint",
         "visualstudioexptteam.vscodeintellicode"
       ],

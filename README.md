@@ -29,7 +29,7 @@ import { YouTubeService } from '@oliverlorenz/lib-youtube';
 const service = new YouTubeService(/* dependencies */);
 const video = await service.getVideoById('dQw4w9WgXcQ');
 if (video) {
-	console.log(video.title);
+  console.log(video.title);
 }
 
 // Strict variant throws if not found
