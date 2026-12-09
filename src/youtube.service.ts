@@ -2,8 +2,8 @@ import { YtDlp } from 'ytdlp-nodejs';
 import { Readable } from 'stream';
 import { createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
-import { path } from '@ffmpeg-installer/ffmpeg';
-import { VideoQuality, VideoType, AudioFormat, ThumbnailData } from './common.types';
+import ffmpegInstaller from '@ffmpeg-installer/ffmpeg';
+import { VideoQuality, VideoType, AudioFormat, ThumbnailData } from './common.types.js';
 
 /**
  * @public
@@ -112,7 +112,7 @@ export class YouTubeService {
     const builder = this.ytdlp
       .stream(url)
       .format({ filter: 'mergevideo', quality, type })
-      .setFfmpegPath(path);
+      .setFfmpegPath(ffmpegInstaller.path);
     if (cookies) builder.cookies(cookies);
     return builder.getStream();
   }
@@ -189,7 +189,7 @@ export class YouTubeService {
     const builder = this.ytdlp
       .stream(url)
       .format({ filter: 'audioonly', type: format })
-      .setFfmpegPath(path);
+      .setFfmpegPath(ffmpegInstaller.path);
     if (cookies) builder.cookies(cookies);
     return builder.getStream();
   }

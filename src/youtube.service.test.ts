@@ -10,7 +10,7 @@ import {
 } from 'vitest';
 import { PassThrough } from 'stream';
 import { createWriteStream } from 'fs';
-import { YouTubeService } from './youtube.service';
+import { YouTubeService } from './youtube.service.js';
 
 vi.mock('fs', async () => ({
   ...(await vi.importActual<typeof import('fs')>('fs')),
