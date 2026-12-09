@@ -195,8 +195,32 @@ describe('YouTubeService', () => {
       expect(service.getVideoIdFromUrl(url)).toBe('dQw4w9WgXcQ');
     });
 
-    it('returns null for a non-matching url', () => {
-      expect(service.getVideoIdFromUrl('https://example.com')).toBeNull();
+    it.each([
+      'https://youtu.be/dQw4w9WgXcQ?t=10',
+      'https://m.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=abc',
+      'https://www.youtube.com/watch?feature=share&v=dQw4w9WgXcQ',
+      'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+      'https://www.youtube.com/embed/dQw4w9WgXcQ',
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+      'https://www.youtube.com/live/dQw4w9WgXcQ',
+      'youtube.com/watch?v=dQw4w9WgXcQ',
+    ])('extracts the video id from %s', (input) => {
+      expect(service.getVideoIdFromUrl(input)).toBe('dQw4w9WgXcQ');
+    });
+
+    it.each([
+      'https://example.com',
+      'https://example.com/watch?v=dQw4w9WgXcQ',
+      'https://www.youtube.com/watch',
+      'https://www.youtube.com/watch?v=short',
+      'https://www.youtube.com/channel/abc',
+      'https://www.youtube.com/shorts',
+      'https://youtu.be/',
+      'not a url at all %%%',
+      '',
+    ])('returns null for %s', (input) => {
+      expect(service.getVideoIdFromUrl(input)).toBeNull();
     });
   });
 

@@ -127,9 +127,26 @@ export class YouTubeService {
    * @returns The video ID string or null if not found.
    */
   public getVideoIdFromUrl(url: string): string | null {
-    const regex = /(?:https?:\/\/)?(?:www\.)?youtube\.com\/watch\?v=([^&]+)/;
-    const match = url.match(regex);
-    return match ? match[1] : null;
+    let parsed: URL;
+    try {
+      parsed = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+    } catch {
+      return null;
+    }
+    const host = parsed.hostname.replace(/^(www|m|music)\./, '');
+    let candidate: string | null = null;
+    if (host === 'youtu.be') {
+      candidate = parsed.pathname.split('/')[1];
+    } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      const [, kind, id] = parsed.pathname.split('/');
+      candidate =
+        kind === 'watch'
+          ? parsed.searchParams.get('v')
+          : ['shorts', 'embed', 'live', 'v'].includes(kind)
+            ? (id ?? null)
+            : null;
+    }
+    return candidate !== null && /^[\w-]{11}$/.test(candidate) ? candidate : null;
   }
 
   /**
