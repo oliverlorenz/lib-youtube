@@ -71,6 +71,12 @@ describe('YouTubeService', () => {
   });
 
   describe('getThumbnailsData', () => {
+    it('treats empty cookies like no cookies', async () => {
+      mockGetThumbnailsAsync.mockResolvedValue(rawThumbnails);
+      await service.getThumbnailsData(url, '');
+      expect(mockGetThumbnailsAsync).toHaveBeenCalledWith(url);
+    });
+
     it('uses getThumbnailsAsync when no cookies are given', async () => {
       mockGetThumbnailsAsync.mockResolvedValue(rawThumbnails);
       const result = await service.getThumbnailsData(url);

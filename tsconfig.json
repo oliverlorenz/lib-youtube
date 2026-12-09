@@ -1,17 +1,17 @@
 {
   "compilerOptions": {
-    "target": "es2022" ,
-    "module": "nodenext" ,
-    "moduleResolution": "nodenext" ,
-    "rootDir": "./src" ,
-    "outDir": "./dist" ,
-    "esModuleInterop": true ,
-    "forceConsistentCasingInFileNames": true ,
-    "strict": true ,
-    "noImplicitAny": true ,
-    "strictNullChecks": true ,
-    "strictFunctionTypes": true ,
-    "noImplicitThis": true ,
+    "target": "es2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "noImplicitThis": true,
     "alwaysStrict": true,
     "sourceMap": true,
     "noImplicitReturns": true,
@@ -22,10 +22,20 @@
     "plugins": [
       {
         "name": "typescript-strict-plugin",
-        "paths": ["src"]
+        "paths": [
+          "src"
+        ]
       }
+    ],
+    "types": [
+      "node"
     ]
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["**/*.test.ts", "node_modules"]
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "**/*.test.ts",
+    "node_modules"
+  ]
 }
