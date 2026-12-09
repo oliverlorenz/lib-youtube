@@ -1,12 +1,15 @@
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { SponsorBlockService } from './sponsorblock.service';
-import { SponsorBlock } from 'sponsorblock-api';
+import { ResponseError, SponsorBlock } from 'sponsorblock-api';
 
-jest.mock('sponsorblock-api', () => {
+vi.mock('sponsorblock-api', () => {
   return {
-    SponsorBlock: jest.fn(),
+    SponsorBlock: vi.fn(),
     ResponseError: class extends Error {
-      public status = 400;
-      constructor(message: string) {
+      constructor(
+        public status: number,
+        message: string,
+      ) {
         super(message);
         this.name = 'ResponseError';
       }
@@ -16,12 +19,14 @@ jest.mock('sponsorblock-api', () => {
 
 describe('SponsorBlockService', () => {
   let service: SponsorBlockService;
-  let mockGetSegments: jest.Mock;
+  let mockGetSegments: Mock;
   const userID = 'test-user';
 
   beforeEach(() => {
-    mockGetSegments = jest.fn();
-    (SponsorBlock as any).mockImplementation(() => ({ getSegments: mockGetSegments }));
+    mockGetSegments = vi.fn();
+    vi.mocked(SponsorBlock).mockImplementation(function () {
+      return { getSegments: mockGetSegments } as unknown as SponsorBlock;
+    });
     service = new SponsorBlockService(userID);
   });
 
@@ -40,8 +45,7 @@ describe('SponsorBlockService', () => {
     });
 
     it('should throw with ResponseError', async () => {
-      // @ts-ignore
-      mockGetSegments.mockRejectedValue(new (require('sponsorblock-api').ResponseError)('fail'));
+      mockGetSegments.mockRejectedValue(new ResponseError(400, 'fail'));
       await expect(service.getSponsorSegments('abc')).rejects.toThrow(
         'SponsorBlock API Error (400): fail',
       );
@@ -55,13 +59,13 @@ describe('SponsorBlockService', () => {
 
   describe('getNonSponsorSegments', () => {
     it('should return full segment if no sponsors', async () => {
-      jest.spyOn(service, 'getSponsorSegments').mockResolvedValueOnce([]);
+      vi.spyOn(service, 'getSponsorSegments').mockResolvedValueOnce([]);
       const result = await service.getNonSponsorSegments('abc', 10000);
       expect(result).toEqual([{ startMs: 0, endMs: 10000 }]);
     });
 
     it('should return correct non-sponsor segments', async () => {
-      jest.spyOn(service, 'getSponsorSegments').mockResolvedValueOnce([
+      vi.spyOn(service, 'getSponsorSegments').mockResolvedValueOnce([
         { startMs: 1000, endMs: 2000 },
         { startMs: 3000, endMs: 4000 },
       ]);
@@ -74,7 +78,7 @@ describe('SponsorBlockService', () => {
     });
 
     it('should handle overlapping sponsor segments', async () => {
-      jest.spyOn(service, 'getSponsorSegments').mockResolvedValueOnce([
+      vi.spyOn(service, 'getSponsorSegments').mockResolvedValueOnce([
         { startMs: 1000, endMs: 3000 },
         { startMs: 2000, endMs: 4000 },
       ]);
@@ -86,9 +90,7 @@ describe('SponsorBlockService', () => {
     });
 
     it('should not add trailing segment if sponsors cover full video', async () => {
-      jest
-        .spyOn(service, 'getSponsorSegments')
-        .mockResolvedValueOnce([{ startMs: 0, endMs: 5000 }]);
+      vi.spyOn(service, 'getSponsorSegments').mockResolvedValueOnce([{ startMs: 0, endMs: 5000 }]);
       const result = await service.getNonSponsorSegments('abc', 5000);
       expect(result).toEqual([]);
     });

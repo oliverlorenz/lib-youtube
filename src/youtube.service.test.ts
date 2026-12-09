@@ -1,25 +1,35 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+  type MockInstance,
+} from 'vitest';
 import { PassThrough } from 'stream';
 import { createWriteStream } from 'fs';
 import { YouTubeService } from './youtube.service';
 
-jest.mock('fs', () => ({
-  ...jest.requireActual('fs'),
-  createWriteStream: jest.fn(),
+vi.mock('fs', async () => ({
+  ...(await vi.importActual<typeof import('fs')>('fs')),
+  createWriteStream: vi.fn(),
 }));
 
-const mockCreateWriteStream = createWriteStream as jest.Mock;
+const mockCreateWriteStream = createWriteStream as Mock;
 
 function createStreamBuilderMock(streamResult: unknown = new PassThrough()): {
-  format: jest.Mock;
-  setFfmpegPath: jest.Mock;
-  cookies: jest.Mock;
-  getStream: jest.Mock;
+  format: Mock;
+  setFfmpegPath: Mock;
+  cookies: Mock;
+  getStream: Mock;
 } {
   const builder = {
-    format: jest.fn(),
-    setFfmpegPath: jest.fn(),
-    cookies: jest.fn(),
-    getStream: jest.fn().mockReturnValue(streamResult),
+    format: vi.fn(),
+    setFfmpegPath: vi.fn(),
+    cookies: vi.fn(),
+    getStream: vi.fn().mockReturnValue(streamResult),
   };
   builder.format.mockReturnValue(builder);
   builder.setFfmpegPath.mockReturnValue(builder);
@@ -34,16 +44,16 @@ describe('YouTubeService', () => {
     { url: 'https://img.example.com/large.jpg', width: 1280, height: 720 },
   ];
 
-  let mockGetThumbnailsAsync: jest.Mock;
-  let mockGetInfoAsync: jest.Mock;
-  let mockStream: jest.Mock;
+  let mockGetThumbnailsAsync: Mock;
+  let mockGetInfoAsync: Mock;
+  let mockStream: Mock;
   let ytdlp: any;
   let service: YouTubeService;
 
   beforeEach(() => {
-    mockGetThumbnailsAsync = jest.fn();
-    mockGetInfoAsync = jest.fn();
-    mockStream = jest.fn();
+    mockGetThumbnailsAsync = vi.fn();
+    mockGetInfoAsync = vi.fn();
+    mockStream = vi.fn();
     ytdlp = {
       getThumbnailsAsync: mockGetThumbnailsAsync,
       getInfoAsync: mockGetInfoAsync,
@@ -119,7 +129,7 @@ describe('YouTubeService', () => {
   });
 
   describe('getLargestThumbnailBuffer', () => {
-    let fetchSpy: jest.SpyInstance;
+    let fetchSpy: MockInstance;
 
     afterEach(() => {
       fetchSpy.mockRestore();
@@ -127,7 +137,7 @@ describe('YouTubeService', () => {
 
     it('throws when the thumbnail fetch fails', async () => {
       mockGetThumbnailsAsync.mockResolvedValue(rawThumbnails);
-      fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({ ok: false } as Response);
+      fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({ ok: false } as Response);
       await expect(service.getLargestThumbnailBuffer(url)).rejects.toThrow(
         'Failed to fetch thumbnail',
       );
@@ -135,7 +145,7 @@ describe('YouTubeService', () => {
 
     it('returns the thumbnail bytes, forwarding cookies', async () => {
       mockGetInfoAsync.mockResolvedValue({ thumbnails: rawThumbnails });
-      fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
+      fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
         ok: true,
         arrayBuffer: async () => new TextEncoder().encode('fake-image').buffer,
       } as Response);
