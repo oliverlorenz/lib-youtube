@@ -25,8 +25,8 @@ export class YouTubeService {
       : await this.ytdlp.getThumbnailsAsync(url);
     return result.map((t) => ({
       url: t.url,
-      width: Number(t.width),
-      height: Number(t.height),
+      width: Number(t.width ?? 0),
+      height: Number(t.height ?? 0),
     }));
   }
 
@@ -34,34 +34,34 @@ export class YouTubeService {
    * Get all thumbnails or throw if none found.
    * @param url - The YouTube video URL.
    * @param cookies - Optional path to a Netscape-format cookies file.
-   * @returns An array of thumbnail data objects.
+   * @returns A non-empty array of thumbnail data objects.
    */
-  public getThumbnailsDataOrFail(url: string, cookies?: string): Promise<ThumbnailData[]> {
-    return this.getThumbnailsData(url, cookies).then((thumbnails) => {
-      if (!thumbnails || thumbnails.length === 0) {
-        throw new Error('No thumbnails found');
-      }
-      return thumbnails;
-    });
+  public async getThumbnailsDataOrFail(url: string, cookies?: string): Promise<ThumbnailData[]> {
+    const thumbnails = await this.getThumbnailsData(url, cookies);
+    if (thumbnails.length === 0) {
+      throw new Error('No thumbnails found');
+    }
+    return thumbnails;
   }
 
   /**
-   * Get the largest thumbnail for a YouTube video URL, or null if none found.
+   * Get the largest thumbnail for a YouTube video URL, or undefined if none found.
    * @param url - The YouTube video URL.
    * @param cookies - Optional path to a Netscape-format cookies file.
-   * @returns The largest thumbnail data object or null.
+   * @returns The largest thumbnail data object or undefined.
    */
-  public getLargestThumbnailData(url: string, cookies?: string): Promise<ThumbnailData | null> {
-    return this.getThumbnailsData(url, cookies).then((thumbnails) => {
-      if (thumbnails.length === 0) {
-        return null;
-      }
-      return thumbnails.reduce((largest, current) => {
-        const largestArea = (Number(largest.width) || 0) * (Number(largest.height) || 0);
-        const currentArea = (Number(current.width) || 0) * (Number(current.height) || 0);
-        return currentArea > largestArea ? current : largest;
-      });
-    });
+  public async getLargestThumbnailData(
+    url: string,
+    cookies?: string,
+  ): Promise<ThumbnailData | undefined> {
+    const thumbnails = await this.getThumbnailsData(url, cookies);
+    return thumbnails.reduce<ThumbnailData | undefined>(
+      (largest, current) =>
+        largest === undefined || current.width * current.height > largest.width * largest.height
+          ? current
+          : largest,
+      undefined,
+    );
   }
 
   /**
@@ -70,28 +70,51 @@ export class YouTubeService {
    * @param cookies - Optional path to a Netscape-format cookies file.
    * @returns The largest thumbnail data object.
    */
-  public getLargestThumbnailOrFail(url: string, cookies?: string): Promise<ThumbnailData> {
-    return this.getLargestThumbnailData(url, cookies).then((thumbnail) => {
-      if (!thumbnail) {
-        throw new Error('No thumbnails found');
-      }
-      return thumbnail;
-    });
+  public async getLargestThumbnailDataOrFail(
+    url: string,
+    cookies?: string,
+  ): Promise<ThumbnailData> {
+    const thumbnail = await this.getLargestThumbnailData(url, cookies);
+    if (thumbnail === undefined) {
+      throw new Error('No thumbnails found');
+    }
+    return thumbnail;
   }
 
   /**
-   * Download the largest thumbnail as a Buffer.
+   * Download the largest thumbnail as a Buffer, or undefined if there is no thumbnail
+   * or the download was not successful.
+   * @param url - The YouTube video URL.
+   * @param cookies - Optional path to a Netscape-format cookies file.
+   * @returns The thumbnail image as a Buffer or undefined.
+   */
+  public async getLargestThumbnailBuffer(
+    url: string,
+    cookies?: string,
+  ): Promise<Buffer | undefined> {
+    const thumbnail = await this.getLargestThumbnailData(url, cookies);
+    if (thumbnail === undefined) {
+      return undefined;
+    }
+    const response = await fetch(thumbnail.url);
+    if (!response.ok) {
+      return undefined;
+    }
+    return Buffer.from(await response.arrayBuffer());
+  }
+
+  /**
+   * Download the largest thumbnail as a Buffer or throw.
    * @param url - The YouTube video URL.
    * @param cookies - Optional path to a Netscape-format cookies file.
    * @returns The thumbnail image as a Buffer.
    */
-  public async getLargestThumbnailBuffer(url: string, cookies?: string): Promise<Buffer> {
-    const thumbnail = await this.getLargestThumbnailOrFail(url, cookies);
-    const response = await fetch(thumbnail.url);
-    if (!response.ok) {
-      throw new Error('Failed to fetch thumbnail');
+  public async getLargestThumbnailBufferOrFail(url: string, cookies?: string): Promise<Buffer> {
+    const buffer = await this.getLargestThumbnailBuffer(url, cookies);
+    if (buffer === undefined) {
+      throw new Error('Failed to get thumbnail');
     }
-    return Buffer.from(await response.arrayBuffer());
+    return buffer;
   }
 
   /**
@@ -120,29 +143,29 @@ export class YouTubeService {
   /**
    * Extract the YouTube video ID from a URL.
    * @param url - The YouTube video URL.
-   * @returns The video ID string or null if not found.
+   * @returns The video ID string or undefined if not found.
    */
-  public getVideoIdFromUrl(url: string): string | null {
+  public getVideoIdFromUrl(url: string): string | undefined {
     let parsed: URL;
     try {
       parsed = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
     } catch {
-      return null;
+      return undefined;
     }
     const host = parsed.hostname.replace(/^(www|m|music)\./, '');
-    let candidate: string | null = null;
+    let candidate: string | undefined;
     if (host === 'youtu.be') {
       candidate = parsed.pathname.split('/')[1];
     } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
       const [, kind, id] = parsed.pathname.split('/');
       candidate =
         kind === 'watch'
-          ? parsed.searchParams.get('v')
+          ? (parsed.searchParams.get('v') ?? undefined)
           : ['shorts', 'embed', 'live', 'v'].includes(kind)
-            ? (id ?? null)
-            : null;
+            ? id
+            : undefined;
     }
-    return candidate !== null && /^[\w-]{11}$/.test(candidate) ? candidate : null;
+    return candidate !== undefined && /^[\w-]{11}$/.test(candidate) ? candidate : undefined;
   }
 
   /**
@@ -152,7 +175,7 @@ export class YouTubeService {
    */
   public getVideoIdFromUrlOrFail(url: string): string {
     const id = this.getVideoIdFromUrl(url);
-    if (!id) {
+    if (id === undefined) {
       throw new Error('Invalid YouTube URL');
     }
     return id;
