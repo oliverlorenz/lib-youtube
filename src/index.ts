@@ -1,3 +1,2 @@
-export * from './sponsorblock.service.js';
-export * from './youtube.service.js';
-export type * from './common.types.js';
+export * from './sponsorblock/index.js';
+export * from './youtube/index.js';
