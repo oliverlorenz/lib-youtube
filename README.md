@@ -1,56 +1,70 @@
-
 # lib-youtube
 
-TypeScript library for working with YouTube data, channels, and SponsorBlock integration. Designed for stateless, testable, and domain-driven business logic.
+TypeScript library for downloading YouTube videos, audio and thumbnails (via [`ytdlp-nodejs`](https://www.npmjs.com/package/ytdlp-nodejs)) and for fetching [SponsorBlock](https://sponsor.ajay.app/) segments. Stateless services with explicit dependencies and `OrFail` variants.
 
 ## Features
 
-- Fetch YouTube video metadata and formats
-- Retrieve channel information
-- Integrate SponsorBlock segments for videos
-- Clean, stateless service and repository architecture
-- Fully typed DTOs and domain entities
-- Strict error handling with `OrFail` variants
-- 100% test coverage with Jest
+- Stream or write video and audio in common formats and qualities
+- Fetch thumbnails, find the largest one, download it as a `Buffer`
+- Extract video IDs from `youtube.com`, `youtu.be`, shorts, embed and live URLs
+- SponsorBlock sponsor and non-sponsor segments in milliseconds
+- Base methods return `undefined` when nothing is found; `OrFail` variants throw
 
 ## Installation
 
-Install via npm:
+The package is published to the GitHub npm registry and is ESM-only. `ytdlp-nodejs` is a peer dependency.
 
 ```bash
-npm install @oliverlorenz/lib-youtube
+echo "@oliverlorenz:registry=https://npm.pkg.github.com" >> .npmrc
+npm install @oliverlorenz/lib-youtube ytdlp-nodejs
 ```
 
-## Usage Example
+Requires Node.js >= 22.
+
+## Usage
 
 ```ts
-import { YouTubeService } from '@oliverlorenz/lib-youtube';
+import { YtDlp } from 'ytdlp-nodejs';
+import { SponsorBlockService, YouTubeService } from '@oliverlorenz/lib-youtube';
 
-const service = new YouTubeService(/* dependencies */);
-const video = await service.getVideoById('dQw4w9WgXcQ');
-if (video) {
-  console.log(video.title);
-}
+const youtube = YouTubeService.createInstance(new YtDlp());
+const url = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 
-// Strict variant throws if not found
-const videoStrict = await service.getVideoByIdOrFail('dQw4w9WgXcQ');
+const videoId = youtube.getVideoIdFromUrl(url); // string | undefined
+const videoIdStrict = youtube.getVideoIdFromUrlOrFail(url); // throws for invalid URLs
+
+const thumbnail = await youtube.getLargestThumbnailData(url); // ThumbnailData | undefined
+const image = await youtube.getLargestThumbnailBufferOrFail(url); // Buffer
+
+await youtube.writeVideoToFile(url, '1080p', 'mp4', './video.mp4');
+await youtube.writeAudioToFile(url, 'mp3', './audio.mp3');
+const stream = youtube.streamVideo(url); // Readable
+
+const sponsorBlock = SponsorBlockService.createInstance('my-user-id');
+const sponsors = await sponsorBlock.getSponsorSegments(videoIdStrict, ['sponsor']);
+const content = await sponsorBlock.getNonSponsorSegments(videoIdStrict, 212_000);
 ```
 
-## API Reference
+Pass `cookies` (path to a Netscape-format cookies file) to the methods that accept it when YouTube answers with a bot check, which is common for datacenter IPs.
 
-[see here](docs/api/index.md)
+## Migrating from 1.x to 2.0
 
-## Testing
+- The package is ESM-only: use `import`. `require()` works only on Node >= 22.12.
+- Install `ytdlp-nodejs` yourself; it is now a peer dependency.
+- `new SponsorBlockService(userId)` becomes `SponsorBlockService.createInstance(userId)` (or inject your own client).
+- `getVideoIdFromUrl` and `getLargestThumbnailData` return `undefined` instead of `null`.
+- `getLargestThumbnailOrFail` is now `getLargestThumbnailDataOrFail`.
+- `getLargestThumbnailBuffer` returns `undefined` instead of throwing; use `getLargestThumbnailBufferOrFail` for the throwing variant.
+- Fixed: `write*ToFile` no longer hangs when the source stream fails, `getSponsorSegments` works with real API responses, more URL forms are supported.
 
-Run all tests:
+## Development
 
 ```bash
-npm run test:full
+npm test      # build + Vitest with coverage
+npm run lint  # ESLint, Prettier, types, knip, markdown, README, publint
 ```
 
-## Contributing
-
-Please follow DDD and Clean Code principles. See `AGENTS.md` for architecture guidelines.
+See [CLAUDE.md](CLAUDE.md) for architecture and conventions.
 
 ## License
 
