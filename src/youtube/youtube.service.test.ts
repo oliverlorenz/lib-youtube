@@ -62,6 +62,14 @@ describe('YouTubeService', () => {
     service = new YouTubeService(ytdlp);
   });
 
+  describe('createInstance', () => {
+    it('creates a service using the given yt-dlp instance', async () => {
+      mockGetThumbnailsAsync.mockResolvedValue(rawThumbnails);
+      const created = YouTubeService.createInstance(ytdlp);
+      await expect(created.getThumbnailsData(url)).resolves.toEqual(rawThumbnails);
+    });
+  });
+
   describe('getThumbnailsData', () => {
     it('uses getThumbnailsAsync when no cookies are given', async () => {
       mockGetThumbnailsAsync.mockResolvedValue(rawThumbnails);

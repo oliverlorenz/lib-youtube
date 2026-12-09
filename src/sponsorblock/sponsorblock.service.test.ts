@@ -2,32 +2,30 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { SponsorBlockService } from './sponsorblock.service.js';
 import { ResponseError, SponsorBlock } from 'sponsorblock-api';
 
-vi.mock('sponsorblock-api', () => {
-  return {
-    SponsorBlock: vi.fn(),
-    ResponseError: class extends Error {
-      constructor(
-        public status: number,
-        message: string,
-      ) {
-        super(message);
-        this.name = 'ResponseError';
-      }
-    },
-  };
-});
+vi.mock('sponsorblock-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('sponsorblock-api')>()),
+  SponsorBlock: vi.fn(),
+}));
 
 describe('SponsorBlockService', () => {
   let service: SponsorBlockService;
   let mockGetSegments: Mock;
-  const userID = 'test-user';
 
   beforeEach(() => {
     mockGetSegments = vi.fn();
-    vi.mocked(SponsorBlock).mockImplementation(function () {
-      return { getSegments: mockGetSegments } as unknown as SponsorBlock;
+    service = new SponsorBlockService({ getSegments: mockGetSegments });
+  });
+
+  describe('createInstance', () => {
+    it('creates a SponsorBlock client for the user id', async () => {
+      vi.mocked(SponsorBlock).mockImplementation(function () {
+        return { getSegments: mockGetSegments } as unknown as SponsorBlock;
+      });
+      mockGetSegments.mockResolvedValue([]);
+      const created = SponsorBlockService.createInstance('test-user');
+      expect(SponsorBlock).toHaveBeenCalledWith('test-user');
+      await expect(created.getSponsorSegments('abc')).resolves.toEqual([]);
     });
-    service = new SponsorBlockService(userID);
   });
 
   describe('getSponsorSegments', () => {
@@ -42,6 +40,19 @@ describe('SponsorBlockService', () => {
         { startMs: 3500, endMs: 4500 },
       ]);
       expect(mockGetSegments).toHaveBeenCalledWith('abc', ['sponsor']);
+    });
+
+    it('rethrows errors that are not a ResponseError', async () => {
+      mockGetSegments.mockRejectedValue(new Error('network down'));
+      await expect(service.getSponsorSegments('abc')).rejects.toThrow('network down');
+    });
+
+    it('recognises a ResponseError structurally', async () => {
+      const error = Object.assign(new Error('fail'), { name: 'ResponseError', status: 503 });
+      mockGetSegments.mockRejectedValue(error);
+      await expect(service.getSponsorSegments('abc')).rejects.toThrow(
+        'SponsorBlock API Error (503): fail',
+      );
     });
 
     it('should throw with ResponseError', async () => {
