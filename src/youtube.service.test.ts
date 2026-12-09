@@ -212,59 +212,54 @@ describe('YouTubeService', () => {
     });
   });
 
-  describe('writeVideoToFile', () => {
-    it('resolves when the write finishes', async () => {
-      const builder = createStreamBuilderMock();
+  describe.each([
+    [
+      'writeVideoToFile',
+      (service: YouTubeService, cookies?: string) =>
+        service.writeVideoToFile(url, 'best', 'mp4', '/tmp/video.mp4', cookies),
+    ],
+    [
+      'writeAudioToFile',
+      (service: YouTubeService, cookies?: string) =>
+        service.writeAudioToFile(url, 'mp3', '/tmp/audio.mp3', cookies),
+    ],
+  ])('%s', (_name, write) => {
+    it('resolves when the source ends and the write finishes', async () => {
+      const source = new PassThrough();
+      const builder = createStreamBuilderMock(source);
       mockStream.mockReturnValue(builder);
       const destination = new PassThrough();
+      destination.resume();
       mockCreateWriteStream.mockReturnValue(destination);
 
-      const promise = service.writeVideoToFile(url, 'best', 'mp4', '/tmp/video.mp4');
-      destination.emit('finish');
+      const promise = write(service);
+      source.end('data');
       await expect(promise).resolves.toBeUndefined();
     });
 
     it('rejects when the write errors', async () => {
-      const builder = createStreamBuilderMock();
+      const builder = createStreamBuilderMock(new PassThrough());
       mockStream.mockReturnValue(builder);
       const destination = new PassThrough();
       mockCreateWriteStream.mockReturnValue(destination);
 
-      const promise = service.writeVideoToFile(
-        url,
-        'best',
-        'mp4',
-        '/tmp/video.mp4',
-        '/tmp/cookies.txt',
-      );
-      destination.emit('error', new Error('disk full'));
+      const promise = write(service, '/tmp/cookies.txt');
+      destination.destroy(new Error('disk full'));
       await expect(promise).rejects.toThrow('disk full');
       expect(builder.cookies).toHaveBeenCalledWith('/tmp/cookies.txt');
     });
-  });
 
-  describe('writeAudioToFile', () => {
-    it('resolves when the write finishes', async () => {
-      const builder = createStreamBuilderMock();
+    it('rejects when the source stream errors instead of hanging', async () => {
+      const source = new PassThrough();
+      const builder = createStreamBuilderMock(source);
       mockStream.mockReturnValue(builder);
       const destination = new PassThrough();
       mockCreateWriteStream.mockReturnValue(destination);
 
-      const promise = service.writeAudioToFile(url, 'mp3', '/tmp/audio.mp3');
-      destination.emit('finish');
-      await expect(promise).resolves.toBeUndefined();
-    });
-
-    it('rejects when the write errors', async () => {
-      const builder = createStreamBuilderMock();
-      mockStream.mockReturnValue(builder);
-      const destination = new PassThrough();
-      mockCreateWriteStream.mockReturnValue(destination);
-
-      const promise = service.writeAudioToFile(url, 'mp3', '/tmp/audio.mp3', '/tmp/cookies.txt');
-      destination.emit('error', new Error('disk full'));
-      await expect(promise).rejects.toThrow('disk full');
-      expect(builder.cookies).toHaveBeenCalledWith('/tmp/cookies.txt');
+      const promise = write(service);
+      source.destroy(new Error('bot check'));
+      await expect(promise).rejects.toThrow('bot check');
+      expect(destination.destroyed).toBe(true);
     });
   });
 });

@@ -1,6 +1,7 @@
 import { YtDlp } from 'ytdlp-nodejs';
 import { Readable } from 'stream';
 import { createWriteStream } from 'fs';
+import { pipeline } from 'stream/promises';
 import { path } from '@ffmpeg-installer/ffmpeg';
 import fluentFfmpeg from 'fluent-ffmpeg';
 import { VideoQuality, VideoType, AudioFormat, ThumbnailData } from './common.types';
@@ -160,12 +161,7 @@ export class YouTubeService {
     outputPath: string,
     cookies?: string,
   ): Promise<void> {
-    return new Promise<void>((resolve, reject) => {
-      this.streamVideo(url, quality, type, cookies)
-        .pipe(createWriteStream(outputPath))
-        .on('finish', resolve)
-        .on('error', reject);
-    });
+    await pipeline(this.streamVideo(url, quality, type, cookies), createWriteStream(outputPath));
   }
 
   /**
@@ -199,11 +195,6 @@ export class YouTubeService {
     outputPath: string,
     cookies?: string,
   ): Promise<void> {
-    return new Promise<void>((resolve, reject) => {
-      this.streamAudio(url, format, cookies)
-        .pipe(createWriteStream(outputPath))
-        .on('finish', resolve)
-        .on('error', reject);
-    });
+    await pipeline(this.streamAudio(url, format, cookies), createWriteStream(outputPath));
   }
 }
