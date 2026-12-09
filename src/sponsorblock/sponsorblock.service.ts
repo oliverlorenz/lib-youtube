@@ -1,14 +1,38 @@
-import { SponsorBlock as SponsorBlockApi, Category, ResponseError } from 'sponsorblock-api';
+import { SponsorBlock, type Category } from 'sponsorblock-api';
+
+/**
+ * @public
+ * The part of the SponsorBlock API client used by the service. Any object with a
+ * compatible `getSegments` method can be injected, e.g. a `SponsorBlock` instance.
+ */
+export type SponsorBlockClient = Pick<SponsorBlock, 'getSegments'>;
+
+/**
+ * Structural check instead of `instanceof`, so errors of a second copy of `sponsorblock-api` are
+ * recognised as well.
+ */
+function isResponseError(error: unknown): error is Error & { status: number } {
+  return (
+    error instanceof Error &&
+    error.name === 'ResponseError' &&
+    typeof (error as { status?: unknown }).status === 'number'
+  );
+}
 
 /**
  * @public
  * Provides SponsorBlock integration for YouTube videos.
  */
 export class SponsorBlockService {
-  private sponsorBlock: SponsorBlockApi;
+  constructor(private readonly sponsorBlock: SponsorBlockClient) {}
 
-  constructor(private userID: string) {
-    this.sponsorBlock = new SponsorBlockApi(this.userID);
+  /**
+   * Create a service backed by a new SponsorBlock API client.
+   * @param userId - The SponsorBlock user ID.
+   * @returns The service.
+   */
+  public static createInstance(userId: string): SponsorBlockService {
+    return new SponsorBlockService(new SponsorBlock(userId));
   }
 
   /**
@@ -28,7 +52,7 @@ export class SponsorBlockService {
         endMs: s.endTime * 1000,
       }));
     } catch (e) {
-      if (e instanceof ResponseError) {
+      if (isResponseError(e)) {
         throw new Error(`SponsorBlock API Error (${e.status}): ${e.message}`);
       }
       throw e;

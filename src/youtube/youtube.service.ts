@@ -1,4 +1,4 @@
-import { YtDlp } from 'ytdlp-nodejs';
+import type { YtDlp } from 'ytdlp-nodejs';
 import { Readable } from 'stream';
 import { createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
@@ -10,7 +10,16 @@ import { VideoQuality, VideoType, AudioFormat, ThumbnailData } from './youtube.t
  * Provides YouTube video and audio download and metadata utilities.
  */
 export class YouTubeService {
-  constructor(private ytdlp: YtDlp) {}
+  constructor(private readonly ytdlp: YtDlp) {}
+
+  /**
+   * Create a service using the given yt-dlp instance.
+   * @param ytdlp - The `YtDlp` instance of the consumer's `ytdlp-nodejs` installation.
+   * @returns The service.
+   */
+  public static createInstance(ytdlp: YtDlp): YouTubeService {
+    return new YouTubeService(ytdlp);
+  }
 
   /**
    * Get all thumbnail images for a YouTube video URL.

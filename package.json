@@ -64,15 +64,17 @@
     "typescript": "^5.9.3",
     "typescript-strict-plugin": "^2.4.4",
     "vitest": "^5.1.2",
-    "vitest-mock-extended": "^6.0.1"
+    "vitest-mock-extended": "^6.0.1",
+    "ytdlp-nodejs": "^3.4.4"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
   "dependencies": {
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
-    "googleapis": "^171.4.0",
-    "sponsorblock-api": "^0.2.4",
+    "sponsorblock-api": "^0.2.4"
+  },
+  "peerDependencies": {
     "ytdlp-nodejs": "^3.4.4"
   }
 }
