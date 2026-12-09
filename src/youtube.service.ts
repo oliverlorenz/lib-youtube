@@ -3,11 +3,7 @@ import { Readable } from 'stream';
 import { createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
 import { path } from '@ffmpeg-installer/ffmpeg';
-import fluentFfmpeg from 'fluent-ffmpeg';
 import { VideoQuality, VideoType, AudioFormat, ThumbnailData } from './common.types';
-
-fluentFfmpeg.setFfmpegPath(path);
-fluentFfmpeg.setFfprobePath(path);
 
 /**
  * @public
@@ -27,10 +23,10 @@ export class YouTubeService {
     const result = cookies
       ? (await this.ytdlp.getInfoAsync<'video'>(url, { cookies })).thumbnails
       : await this.ytdlp.getThumbnailsAsync(url);
-    return result.map((t: any) => ({
+    return result.map((t) => ({
       url: t.url,
-      width: t.width,
-      height: t.height,
+      width: Number(t.width),
+      height: Number(t.height),
     }));
   }
 
