@@ -3,7 +3,7 @@ import { Readable } from 'stream';
 import { createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
 import ffmpegInstaller from '@ffmpeg-installer/ffmpeg';
-import { VideoQuality, VideoType, AudioFormat, ThumbnailData } from './common.types.js';
+import { VideoQuality, VideoType, AudioFormat, ThumbnailData } from './youtube.types.js';
 
 /**
  * @public
